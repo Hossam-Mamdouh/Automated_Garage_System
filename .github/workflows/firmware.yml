@@ -1,0 +1,88 @@
+name: Firmware CI/CD
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build megaatmega2560
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install PlatformIO
+        run: python -m pip install --upgrade platformio
+
+      - name: Build firmware
+        run: pio run -e megaatmega2560
+
+      - name: Verify firmware outputs
+        run: |
+          test -f .pio/build/megaatmega2560/firmware.hex
+          test -f .pio/build/megaatmega2560/firmware.elf
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Automated_Garage_System-megaatmega2560
+          path: |
+            .pio/build/megaatmega2560/firmware.hex
+            .pio/build/megaatmega2560/firmware.elf
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install PlatformIO
+        run: python -m pip install --upgrade platformio
+
+      - name: Build firmware
+        run: pio run -e megaatmega2560
+
+      - name: Verify firmware outputs
+        run: |
+          test -f .pio/build/megaatmega2560/firmware.hex
+          test -f .pio/build/megaatmega2560/firmware.elf
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 \
+            || gh release create "$TAG" \
+              --title "Automated Garage System $TAG" \
+              --generate-notes
+          gh release upload "$TAG" \
+            .pio/build/megaatmega2560/firmware.hex \
+            .pio/build/megaatmega2560/firmware.elf \
+            --clobber
