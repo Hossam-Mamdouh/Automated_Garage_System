@@ -36,6 +36,10 @@ An Arduino-based automated garage door system with ultrasonic sensing, manual co
 | Buzzer             |     35      | Rain alert output                           |
 | Servo Motor        |     5       | PWM control for door mechanism              |
 
+## Schematic Diagram
+
+![Automated Garage System schematic](Schematic_Diagram/Automated_Garage_System.jpg)
+
 ## Software Dependencies
 
 The project uses PlatformIO with the following libraries:
